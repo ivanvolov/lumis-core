@@ -13,6 +13,9 @@ INFISICAL_ENABLED = True
 # We always use dev env vars even during production deployments on the blockchains.
 INFISICAL_ENV = "dev"
 INFISICAL_PATH = "/IVa-laptop-forge"
+# The project lives on the EU node; app.infisical.com (the CLI's default) would
+# silently return nothing for the same workspace id instead of erroring.
+INFISICAL_DOMAIN = "https://eu.infisical.com/api"
 PASSWORD = "13489"
 
 
@@ -25,7 +28,8 @@ def with_infisical(cmd: str) -> str:
     if INFISICAL_ENABLED and _infisical_reachable():
         return (
             f"infisical run --env={shlex.quote(INFISICAL_ENV)} "
-            f"--path={shlex.quote(INFISICAL_PATH)} -- bash -c {shlex.quote(cmd)}"
+            f"--path={shlex.quote(INFISICAL_PATH)} --domain={shlex.quote(INFISICAL_DOMAIN)} "
+            f"-- bash -c {shlex.quote(cmd)}"
         )
     if os.path.exists(".env"):
         return f"bash -c {shlex.quote('set -a; source .env; set +a; ' + cmd)}"
@@ -36,7 +40,7 @@ def _infisical_reachable() -> bool:
     """True if `infisical run` can actually fetch secrets for the linked project."""
     probe = (
         f"infisical run --env={shlex.quote(INFISICAL_ENV)} "
-        f"--path={shlex.quote(INFISICAL_PATH)} --silent -- true"
+        f"--path={shlex.quote(INFISICAL_PATH)} --domain={shlex.quote(INFISICAL_DOMAIN)} --silent -- true"
     )
     result = subprocess.run(probe, shell=True, capture_output=True)
     if result.returncode != 0:
